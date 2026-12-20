@@ -1,6 +1,7 @@
 const http = require("http");
 const fs = require("fs");
 const path = require("path");
+const zlib = require("zlib");
 
 const dist = path.resolve(__dirname, "..", "dist");
 const port = Number(process.env.PORT || 8090);
@@ -34,10 +35,23 @@ http.createServer((request, response) => {
         response.writeHead(404).end("Bulunamadı");
         return;
       }
-      response.writeHead(200, {
-        "Content-Type": mime[path.extname(hedef)] || "application/octet-stream",
-        "Cache-Control": "no-cache",
-      });
+      const uzanti = path.extname(hedef);
+      const icerikTuru = mime[uzanti] || "application/octet-stream";
+      const basliklar = {
+        "Content-Type": icerikTuru,
+        "Cache-Control": uzanti === ".html" ? "no-cache" : "public, max-age=31536000, immutable",
+        "X-Content-Type-Options": "nosniff",
+      };
+      const kabulGzip = request.headers["accept-encoding"]?.includes("gzip");
+      const sikistirilabilir = [".html", ".js", ".css", ".json", ".svg"].includes(uzanti);
+      if (kabulGzip && sikistirilabilir) {
+        basliklar["Content-Encoding"] = "gzip";
+        basliklar["Vary"] = "Accept-Encoding";
+        response.writeHead(200, basliklar);
+        response.end(zlib.gzipSync(veri));
+        return;
+      }
+      response.writeHead(200, basliklar);
       response.end(veri);
     });
   });
