@@ -1,6 +1,6 @@
 {
   "name": "StudyMate",
-  "short_name": "Mate",
+  "short_name": "StudyMate",
   "start_url": ".",
   "scope": ".",
   "display": "standalone",
